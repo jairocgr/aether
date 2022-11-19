@@ -1,0 +1,191 @@
+/*
+ * src/map.c — Hash map implementation for the key-val function
+ *
+ * MIT License
+ *
+ * Copyright (c) 2021 @jairocgr
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
+#include <math.h>
+#include <stddef.h>
+#include <time.h>
+
+#include "map.h"
+#include "mem.h"
+
+hash_map *new_hash_map(int capacity)
+{
+  hash_map *map = (hash_map *) allocm(sizeof(hash_map));
+  map->capacity = capacity;
+  map->buckets = (hash_map *) allocm(sizeof(hash_map *) * capacity);
+  return map;
+}
+
+static hash_node *new_hash_node(string *key, string *value, uint32_t expiration)
+{
+  hash_node *node = (hash_node *) allocm(sizeof(hash_node));
+  bind_string(key);
+  bind_string(value);
+  node->key = key;
+  node->value = value;
+  node->expiration = expiration;
+  node->creation = time(NULL);
+  return node;
+}
+
+bool map_exists(hash_map *m, string *key)
+{
+  return map_get(m, key) != NULL;
+}
+
+void map_set(hash_map *m, string *key, string *value, uint32_t expiration)
+{
+  int index = hash_code(key) & m->capacity;
+  hash_node *curr;
+
+  if (m->buckets[index] == NULL) {
+    m->buckets[index] = new_hash_node(key, value, expiration);
+    m->itens++;
+    m->dirty++;
+    return;
+  }
+
+  curr = m->buckets[index]; while (curr != NULL) {
+    if (string_equals(curr->key, key)) {
+      release_string(&curr->value);
+      curr->value = value;
+      bind_string(curr->value);
+      m->dirty++;
+      return;
+    }
+    if (curr->next == NULL) {
+      curr->next = new_hash_node(key, value, expiration);
+      m->itens++;
+      m->dirty++;
+      return;
+    }
+    curr = curr->next;
+  }
+}
+
+static void destroy_hash_node(hash_node *node)
+{
+  release_string(&node->key);
+  release_string(&node->value);
+  mfree(node);
+  return;
+}
+
+void map_rm(hash_map *m, string *searched)
+{
+  int index = hash_code(searched) & m->capacity;
+  hash_node *prev = NULL, *curr;
+
+  curr = m->buckets[index];
+
+  while (curr != NULL) {
+    if (string_equals(curr->key, searched)) {
+      if (curr == m->buckets[index]) {
+        destroy_hash_node(curr);
+        m->buckets[index] = NULL;
+      } else {
+        prev->next = curr->next;
+        destroy_hash_node(curr);
+      }
+      m->dirty++;
+      m->itens--;
+      return;
+    } else {
+      prev = curr;
+      curr = curr->next;
+    }
+  }
+}
+
+void map_rmall(hash_map *m)
+{
+  hash_node *next = NULL, *curr;
+
+  for(int i = 0; i < m->capacity; i++) {
+    curr = m->buckets[i];
+    while (curr != NULL) {
+      next = curr->next;
+      destroy_hash_node(curr);
+      m->dirty++;
+      m->itens--;
+      curr = next;
+    }
+    
+    m->buckets[i] = NULL;
+  }
+}
+
+string *map_get(hash_map *m, string *searched)
+{
+  int index = hash_code(searched) & m->capacity;
+  hash_node *prev = NULL, *curr;
+
+  curr = m->buckets[index];
+
+  while (curr != NULL) {
+    if (string_equals(curr->key, searched)) {
+      return curr->value;
+    } else {
+      prev = curr;
+      curr = curr->next;
+    }
+  }
+}
+
+hash_node *map_next(hash_map *m)
+{
+  if (m->current == NULL) {
+    for (m->current_bucket = 0; m->current_bucket < m->capacity; m->current_bucket++) {
+      if (m->buckets[m->current_bucket] != NULL) {
+        m->current_item_no++;
+        m->current = m->buckets[m->current_bucket];
+        return m->current;
+      }
+    }
+    return m->current;
+  } else {
+    if (m->current->next == NULL) {
+      for (m->current_bucket++; m->current_bucket < m->capacity; m->current_bucket++) {
+        if (m->buckets[m->current_bucket] != NULL) {
+          m->current_item_no++;
+          m->current = m->buckets[m->current_bucket];
+          return m->current;
+        }
+      }
+      m->current_item_no = 0;
+      m->current = NULL;
+    } else {
+      m->current_item_no++;
+      m->current = m->current->next;
+    }
+    return m->current;
+  }
+}
+
+bool has_next(hash_map *m)
+{
+  return m->current_item_no < m->itens;
+}

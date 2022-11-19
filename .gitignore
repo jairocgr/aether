@@ -1,0 +1,10 @@
+*.o
+bin/
+local/
+*.data
+.vagrant
+
+# General macOS .gitignore
+.DS_Store
+.AppleDouble
+.LSOverride
