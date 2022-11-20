@@ -33,7 +33,6 @@
 #include "eloop.h"
 #include "mem.h"
 #include "bool.h"
-#include "log.h"
 #include "err.h"
 #include "panic.h"
 
@@ -167,7 +166,7 @@ static void poll_entries(eloop *el)
 
   el->events += fds;
 
-  lg(DBUG, "select(2) yields %i fds", fds);
+  // lg(DBUG, "select(2) yields %i fds", fds);
 
   entry = el->first; while(entry != NULL) {
     if (entry->type == EEXCEPT && FD_ISSET(entry->fd, &efds)) {

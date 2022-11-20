@@ -61,24 +61,9 @@ command *new_command(opcode op)
 void destroy_command(command **cmdd)
 {
   command *cmd = *cmdd;
-
   ensure(cmd != NULL);
-
-  switch (cmd->op) {
-    case OP_GET:
-      release_string(&cmd->key);
-      break;
-    case OP_SET:
-      release_string(&cmd->key);
-      release_string(&cmd->value);
-      break;
-    case OP_RM:
-      release_string(&cmd->key);
-      break;
-    default:
-     break;
-  }
-
+  if (cmd->key   != NULL) release_string(&cmd->key);
+  if (cmd->value != NULL) release_string(&cmd->value);
   mfree(cmd);
   *cmdd = NULL;
 }
