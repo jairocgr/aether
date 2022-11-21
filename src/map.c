@@ -71,7 +71,8 @@ void map_set(hash_map *m, string *key, string *value, uint32_t expiration)
   curr = m->buckets[index]; while (curr != NULL) {
     if (string_equals(curr->key, key)) {
       release_string(&curr->value);
-      curr->value = value;
+      curr->value = value; // Update it's value and expiration
+      curr->expiration = expiration;
       bind_string(curr->value);
       m->dirty++;
       return;
@@ -120,6 +121,32 @@ void map_rm(hash_map *m, string *searched)
   }
 }
 
+void expire_keys(hash_map *m)
+{
+  hash_node *next = NULL, *curr, *prev;
+  time_t now = time(NULL), age;
+
+  for(int i = 0; i < m->capacity; i++) {
+    curr = m->buckets[i];
+    prev = NULL;
+    while (curr != NULL) {
+      next = curr->next;
+      age = now - curr->creation;
+      if (curr->expiration > 0 && age >= curr->expiration) {
+        destroy_hash_node(curr);
+        m->dirty++;
+        m->itens--;
+        if (prev == NULL) m->buckets[i] = next;
+        else prev->next = next;
+        curr = next;
+      } else {
+        prev = curr;
+        curr = next;
+      }
+    }
+  }
+}
+
 void map_rmall(hash_map *m)
 {
   hash_node *next = NULL, *curr;
@@ -133,7 +160,7 @@ void map_rmall(hash_map *m)
       m->itens--;
       curr = next;
     }
-    
+
     m->buckets[i] = NULL;
   }
 }

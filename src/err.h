@@ -38,24 +38,6 @@
 
 #define has_errno(err) (err->no != 0)
 
-#define log_err(err) \
-  if (err->no == 0) \
-    lg(ERR, "%s (%s:%i) / %s — %s", \
-      __func__, \
-      __FILE__, \
-      __LINE__, \
-      err->label, \
-      err->message); \
-  else \
-    lg(ERR, "%s (%s:%i) / %s — %s (errno=%i %s)", \
-      __func__, \
-      __FILE__, \
-      __LINE__, \
-      err->label, \
-      err->message, \
-      err->no, \
-      strerror(err->no));
-
 #define ERROR -1
 
 typedef enum errcode {
@@ -64,25 +46,10 @@ typedef enum errcode {
   ERR_IO_AGAIN = 31,
   ERR_IO_READ = 32,
   ERR_IO_WRITE = 33,
-
   ERR_OPEN_FILE = 128,
-
-  ERR_TOKEN_READ = 2048,
-
   ERR_EOF = 3001,
-
-  ERR_IO_INCOMPLETE_WRITE = 3004,
-
-  ERR_CREATING_BACKUP_FILE = 4001,
-  ERR_RENAMING_BKP_FILE = 4002,
-  ERR_REMOVING_SNAPSHOT_FILE = 503,
-  ERR_REMOVING_BACKUP_FILE = 4004,
-  ERR_REMOVING_BCK_FILE = 4005,
-  ERR_RENAMING_SNAP_FILE = 4006,
-
   ERR_PARSING = 5001,
   ERR_KEY_NOT_FOUND = 5002,
-
   ERR_PROTOCOL = 5003,
 } errcode;
 

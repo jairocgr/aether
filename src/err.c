@@ -43,26 +43,10 @@ static const error_entry error_table[] = {
   { ERR_IO_READ,       "IO_READ",       "Reading error" },
   { ERR_IO_WRITE,      "IO_WRITE",      "Writing error" },
   { ERR_IO_AGAIN,      "IO_AGAIN",      "Read again" },
-
-  { ERR_OPEN_FILE, "OPEN_FILE", "OPEN_FILE" },
-
-  { ERR_TOKEN_READ, "TOKEN_READ", "TOKEN_READ" },
-
-  { ERR_EOF, "EOF", "EOF" },
-
-  { ERR_IO_INCOMPLETE_WRITE, "IO_INCOMPLETE_WRITE", "IO_INCOMPLETE_WRITE" },
-
-  { ERR_CREATING_BACKUP_FILE, "CREATING_BACKUP_FILE", "CREATING_BACKUP_FILE" },
-  { ERR_RENAMING_BKP_FILE, "RENAMING_BKP_FILE", "RENAMING_BKP_FILE" },
-  { ERR_REMOVING_SNAPSHOT_FILE, "REMOVING_SNAPSHOT_FILE", "REMOVING_SNAPSHOT_FILE" },
-  { ERR_REMOVING_BACKUP_FILE, "REMOVING_BACKUP_FILE", "REMOVING_BACKUP_FILE" },
-  { ERR_REMOVING_BCK_FILE, "REMOVING_BCK_FILE", "REMOVING_BCK_FILE" },
-  { ERR_RENAMING_SNAP_FILE, "RENAMING_SNAP_FILE", "RENAMING_SNAP_FILE" },
-
-  { ERR_PARSING, "PARSING", "PARSING" },
+  { ERR_EOF,           "EOF",           "Reach the end of file or connection" },
+  { ERR_PARSING,       "PARSING",       "Parsing error" },
   { ERR_KEY_NOT_FOUND, "KEY_NOT_FOUND", "Key not found"},
-
-  { ERR_PROTOCOL, "PROTOCOL", "Error protocol"}
+  { ERR_PROTOCOL,      "PROTOCOL",      "Comm protocol error"},
 };
 
 static const int ERROR_TABLE_SIZE = sizeof(error_table) / sizeof(error_entry);

@@ -117,6 +117,9 @@ static void handle_ping(client *c, command *cmd);
 static void handle_exit(client *c, command *cmd);
 static void handle_ping(client *c, command *cmd);
 
+static void log_err(error *err, int lineno, char *file, const char *fn);
+#define LOG_ERR(e) log_err(e, __LINE__, __FILE__, __func__);
+
 static void dequeue_reply(client *c)
 {
   reply *next = c->first->next;
@@ -205,7 +208,7 @@ static void on_client_write(int fd, void *data)
         return;
       }
 
-      log_err(err);
+      LOG_ERR(err);
       rm_client(c);
       destroy_error(&err);
       return;
@@ -276,7 +279,7 @@ static void on_client_read(int fd, void *data)
       if (err->code == ERR_IO_AGAIN)     destroy_error(&err);
       else if (err->code == ERR_PARSING) reply_error(c, &err);
       else {
-        log_err(err);
+        LOG_ERR(err);
         rm_client(c);
         destroy_error(&err);
       }
@@ -450,21 +453,52 @@ static void sink_string(bus *bus, string *s, error **err)
   }
 }
 
+#define INT_CHARS_MAX_LENGTH 32
+char *int2chars(int value)
+{
+  char *str = (char *) allocm(sizeof(char) * INT_CHARS_MAX_LENGTH);
+  snprintf(str, INT_CHARS_MAX_LENGTH, "%d", value);
+  return str;
+}
+
 static void persist(bus *bus, string *key, string *val)
 {
-  // TODO: test every cmd error
+  char *length;
   error *err = NULL;
+  writechs(bus, "*3\r\n", &err);
+  if (has_error(&err)) goto err;
+
+  writechs(bus, "$3\r\n", &err);
   writechs(bus, opcode2chars(OP_SET), &err);
-  writech(bus, SPACE, &err);
-  writech(bus, DOUBLE_QUOTE, &err);
+  writechs(bus, "\r\n", &err);
+  if (has_error(&err)) goto err;
+
+  length = int2chars(key->length);
+  writech(bus, DOLLAR, &err);
+  writechs(bus, length, &err);
+  writech(bus, CARRY_RETURN, &err);
+  writech(bus, LINE_FEED, &err);
+  mfree(length);
+  if (has_error(&err)) goto err;
+
   sink_string(bus, key, &err);
-  writech(bus, DOUBLE_QUOTE, &err);
-  writech(bus, SPACE, &err);
-  writech(bus, DOUBLE_QUOTE, &err);
+  writech(bus, CARRY_RETURN, &err);
+  writech(bus, LINE_FEED, &err);
+  if (has_error(&err)) goto err;
+
+  length = int2chars(val->length);
+  writech(bus, DOLLAR, &err);
+  writechs(bus, length, &err);
+  writech(bus, CARRY_RETURN, &err);
+  writech(bus, LINE_FEED, &err);
+  mfree(length);
+  if (has_error(&err)) goto err;
+
   sink_string(bus, val, &err);
-  writech(bus, DOUBLE_QUOTE, &err);
+  writech(bus, CARRY_RETURN, &err);
   writech(bus, LINE_FEED, &err);
 
+err:
   if (err != NULL) {
     panic("Error snapshoting to disk! Error %s, errno=%i – %s",
       err->label,
@@ -496,7 +530,7 @@ static void write_snapshot_header(char *header, int size)
   time_t t = time(NULL);
   struct tm tm = *localtime(&t);
   snprintf(header, size,
-    "# aether v0.1.0-beta snapshot %d-%02d-%02d %02d:%02d:%02d\n",
+    "# aether v0.1.0-beta snapshot %d-%02d-%02d %02d:%02d:%02d\r\n",
     tm.tm_year + 1900,
     tm.tm_mon + 1,
     tm.tm_mday,
@@ -676,6 +710,10 @@ static void teardown()
 static void sbeat()
 {
   if (terminate) teardown();
+
+  /* Evict all the expired/stale keys */
+  expire_keys(server->map);
+
   if (must_save()) snapshot();
   if (server->snapshoting) {
     check_snapshoting_status();
@@ -878,6 +916,18 @@ int main(int argc, char **argv)
   loop(server->el);
 
   teardown();
+}
+
+static void log_err(error *err, int lineno, char *file, const char *fn)
+{
+  lg(ERR, "%s — %s (%s:%i)", err->label, fn, file, lineno);
+  if (!has_errno(err)) lg(ERR, "%s — %s", err->label, err->message);
+  else
+    lg(ERR, "%s — %s (errno=%i %s)",
+      err->label,
+      err->message,
+      err->no,
+      strerror(err->no));
 }
 
 static void handle_get(client *c, command *cmd)

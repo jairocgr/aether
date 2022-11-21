@@ -58,6 +58,7 @@ bool map_exists(hash_map *m, string *key);
 void map_set(hash_map *m, string *key, string *value, uint32_t expiration);
 void map_rm(hash_map *m, string *key);
 void map_rmall(hash_map *m);
+void expire_keys(hash_map *m);
 string *map_get(hash_map *m, string *key);
 
 /* To iterate over all the nodes, use next until has_next is FALSE */

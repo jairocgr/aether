@@ -2,9 +2,6 @@ import socket
 import os
 import sys
 
-def eprint(*args, **kwargs):
-    print(*args, file=sys.stderr, **kwargs)
-
 tested_instance = os.environ['TESTED_INSTANCE'].split(":")
 host = tested_instance[0]
 port = int(tested_instance[1])
@@ -25,12 +22,13 @@ def read_line_from(s):
     read_data.append(byte)
     if byte == LINE_FEED:
       break
-
-
   print("<read bytes {}".format(read_data))
   str = bytes(read_data).decode("utf-8")
   print("<read string {}".format(str.encode()))
   return str
+
+def eprint(*args, **kwargs):
+  print(*args, file=sys.stderr, **kwargs)
 
 commads = [
   ("PING",  [ "+PONG" ]),
