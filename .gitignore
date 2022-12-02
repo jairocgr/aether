@@ -8,3 +8,9 @@ local/
 .DS_Store
 .AppleDouble
 .LSOverride
+
+
+# Byte-compiled / optimized / DLL files (for Python dev)
+__pycache__/
+*.py[cod]
+*$py.class

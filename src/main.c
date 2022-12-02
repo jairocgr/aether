@@ -745,6 +745,8 @@ static void load_data_file()
   error *err = NULL;
   command *cmd = NULL;
 
+  lg(INFO, "Loading %s data file", server->datafile);
+
   while (TRUE) {
     cmd = next_command(psr, &err);
     if (cmd == NULL) {
@@ -890,7 +892,6 @@ int main(int argc, char **argv)
   read_opts(argc, argv);
   set_server_conf();
 
-  server->sock = open_sock(server->bindaddr, server->port);
   server->el   = new_event_loop();
   server->map  = new_hash_map(1024);
 
@@ -898,6 +899,9 @@ int main(int argc, char **argv)
   if (has_data_file()) {
     load_data_file();
   }
+
+  // Only open socket after loading the data file
+  server->sock = open_sock(server->bindaddr, server->port);
 
   terminate = FALSE;
   caught_signal = FALSE;

@@ -105,14 +105,13 @@ void map_rm(hash_map *m, string *searched)
   while (curr != NULL) {
     if (string_equals(curr->key, searched)) {
       if (curr == m->buckets[index]) {
-        destroy_hash_node(curr);
-        m->buckets[index] = NULL;
+        m->buckets[index] = curr->next;
       } else {
         prev->next = curr->next;
-        destroy_hash_node(curr);
       }
       m->dirty++;
       m->itens--;
+      destroy_hash_node(curr);
       return;
     } else {
       prev = curr;
