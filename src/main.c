@@ -559,8 +559,8 @@ static void create_snapshot()
   hash_node *node = map_next(server->map);
 
   while (node != NULL) {
-    if (node->expiration == 0) {
-      persist(bus, node->key, node->value);
+    if (durable(node)) {
+      persist(bus, hash_node_key(node), hash_node_value(node));
     }
 
     node = map_next(server->map);
@@ -603,14 +603,14 @@ static void snapshot()
       panic("fork(2) to snapshot fail (errno=%i %s)", errno, strerror(errno));
     }
     server->snapshoting = TRUE;
-    server->map->dirty = 0;
+    undirty(server->map);
     lg(INFO, "fork(2) pid %i to snapshot", server->snapshot_pid);
   }
 }
 
 static bool must_save()
 {
-  return !server->snapshoting && server->map->dirty > 0;
+  return !server->snapshoting && is_dirty(server->map);
 }
 
 static void check_snapshoting_status()
@@ -988,7 +988,7 @@ static void handle_list(client *c, command *cmd)
   while (node != NULL) {
     append_char  (response, SPACE);
     append_char  (response, DOUBLE_QUOTE);
-    append_string(response, node->key);
+    append_string(response, hash_node_key(node));
     append_char  (response, DOUBLE_QUOTE);
     if (has_next(server->map)) append_char(response, COMMA);
     else append_char(response, SPACE);
@@ -1011,7 +1011,7 @@ static void handle_stats(client *c, command *cmd)
   snprintf(tmp, 512, "{ \"connections\": %i, \"commands\": %ld, \"keys\": %i, \"allocated_memory\": %lu, \"time\": %li, \"event_loop\": { \"events\": %ld }, \"string_metrics\": { \"string_count\": %i, \"segments\": %i, \"segment_size\": %i }, \"tcp\": { \"writes\": %ld, \"reads\": %ld, \"in\": %ld, \"out\": %ld } }",
     server->client_count,
     server->commands,
-    server->map->itens,
+    map_size(server->map),
     get_allocated_mem(),
 
     time(NULL),

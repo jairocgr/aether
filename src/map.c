@@ -31,6 +31,26 @@
 #include "map.h"
 #include "mem.h"
 
+struct hash_node {
+  string *key;
+  string *value;
+  time_t creation;
+  uint32_t expiration;
+  struct hash_node *next;
+};
+
+struct hash_map {
+  int capacity;
+  int itens;
+  int dirty;
+  hash_node **buckets;
+  int current_bucket;
+
+  // Internal cursor to iterate over the map keys
+  hash_node *current;
+  int current_item_no;
+};
+
 hash_map *new_hash_map(int capacity)
 {
   hash_map *map = (hash_map *) allocm(sizeof(hash_map));
@@ -214,4 +234,34 @@ hash_node *map_next(hash_map *m)
 bool has_next(hash_map *m)
 {
   return m->current_item_no < m->itens;
+}
+
+bool is_dirty(hash_map *m)
+{
+  return m->dirty > 0;
+}
+
+void undirty(hash_map *m)
+{
+  return m->dirty = 0;
+}
+
+int map_size(hash_map *m)
+{
+  return m->itens;
+}
+
+bool durable(hash_node *n)
+{
+  return n->expiration == 0;
+}
+
+string *hash_node_key(hash_node *n)
+{
+  return n->key;
+}
+
+string *hash_node_value(hash_node *n)
+{
+  return n->value;
 }

@@ -33,25 +33,8 @@
 
 #include "mstring.h"
 
-typedef struct hash_node {
-  string *key;
-  string *value;
-  time_t creation;
-  uint32_t expiration;
-  struct hash_node *next;
-} hash_node;
-
-typedef struct hash_map {
-  int capacity;
-  int itens;
-  int dirty;
-  hash_node **buckets;
-  int current_bucket;
-
-  // Internal cursor to iterate over the map keys
-  hash_node *current;
-  int current_item_no;
-} hash_map;
+typedef struct hash_node hash_node;
+typedef struct hash_map hash_map;
 
 hash_map *new_hash_map(int size);
 bool map_exists(hash_map *m, string *key);
@@ -59,7 +42,14 @@ void map_set(hash_map *m, string *key, string *value, uint32_t expiration);
 void map_rm(hash_map *m, string *key);
 void map_rmall(hash_map *m);
 void expire_keys(hash_map *m);
+void undirty(hash_map *m);
+bool is_dirty(hash_map *m);
+int map_size(hash_map *m);
 string *map_get(hash_map *m, string *key);
+
+bool durable(hash_node *n);
+string *hash_node_key(hash_node *n);
+string *hash_node_value(hash_node *n);
 
 /* To iterate over all the nodes, use next until has_next is FALSE */
 hash_node *map_next(hash_map *m);
