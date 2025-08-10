@@ -1,0 +1,40 @@
+
+services:
+  aetherd:
+    platform: linux/amd64
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - ./:/aether
+    ports:
+      - 3000:3000
+    environment:
+      VALGRIND: 0
+    entrypoint: ["make", "run", "BIND_ADDR=0.0.0.0"]
+
+  telnet:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - ./:/aether
+    entrypoint: ["telnet", "aetherd", "3000"]
+
+  aether:
+    image: python:3
+    volumes:
+      - ./:/aether
+    working_dir: /aether
+    entrypoint: ["python3", "aether", "aetherd", "3000"]
+
+  basic_test:
+    image: python:3
+    volumes:
+      - ./:/aether
+    working_dir: /aether
+    entrypoint: ["python3", "test/system/basic_testing.py", "aetherd", "3000"]
+
+
+
+

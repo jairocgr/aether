@@ -16,7 +16,9 @@ TEST_DIR  = test
 BUILD_DIR = src
 BINDIR    = bin
 
-BIND_ADDR = 127.0.0.1
+ifndef $(BIND_ADDR)
+	BIND_ADDR = 127.0.0.1
+endif
 
 CC        = gcc
 CFLAGS    = $(DBGFLAG) -std=gnu17 -Wall -I$(SRC_DIR) -I$(TEST_DIR)
